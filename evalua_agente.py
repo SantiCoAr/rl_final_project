@@ -1,14 +1,10 @@
-"""Comprueba un agente guardado antes de enviarlo a la leaderboard.
+"""Evalúa un agente lineal guardado con ``main.py --guarda``.
 
-Carga el ``.npz`` igual que lo cargarán los profesores (solo pesos y diseño
-del tile coding: vuestro código no se ejecuta) y lo evalúa con su política
-greedy en posiciones aleatorias. La leaderboard hace exactamente lo mismo, con
-otras posiciones que no se publican.
+Carga el ``.npz`` (pesos y diseño del tile coding) y lo evalúa con su política
+greedy en posiciones aleatorias del entorno en el que se entrenó:
 
-    python evalua_agente.py agentes/G7_sarsa.npz
-    python evalua_agente.py agentes/G7_sarsa.npz --n 1000 --seed 5
-
-Este fichero NO debe modificarse durante la práctica.
+    python evalua_agente.py agentes/e1_sarsa.npz
+    python evalua_agente.py agentes/e1_sarsa.npz --n 1000 --seed 5
 """
 
 from __future__ import annotations
@@ -41,11 +37,14 @@ def main():
     print(f"{args.fichero}: {agente.coder}")
     print(f"Metadatos: {metadatos}")
 
-    resultado = evalua(agente, posiciones_aleatorias(args.n, seed=args.seed))
+    entorno = int(metadatos.get("entorno", 1))
+    resultado = evalua(
+        agente, posiciones_aleatorias(args.n, seed=args.seed), entorno=entorno
+    )
     finales = dict(zip(*np.unique(resultado["final"], return_counts=True)))
     print(
-        f"Llega {resultado['llegadas']} de {args.n} "
-        f"({resultado['tasa_exito']:.1%}) · pasos medios de las llegadas "
+        f"Entorno {entorno}: éxito en {resultado['exitos']} de {args.n} "
+        f"({resultado['tasa_exito']:.1%}) · pasos medios de los éxitos "
         f"{resultado['pasos_medios']:.2f}"
     )
     print(f"Finales: {finales}")

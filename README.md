@@ -25,17 +25,23 @@ o una estantería.
 
 ```
 .
-├── env.py            # WarehouseEnv (Gymnasium). No se modifica.
-├── recompensa.py     # Función de recompensa (a implementar)
-├── docs/             # Enunciado y pautas del proyecto
-└── requirements.txt
+├── env.py              # WarehouseEnv (Gymnasium). NO se modifica.
+├── recompensa.py       # Recompensas de cada entorno (RECOMPENSAS[n])
+│
+│   # Entorno 1: tile coding + SARSA / Q-learning lineal (código de la sesión 1)
+├── representacion.py   # TileCoder: (x, y) -> índices de tiles activos
+├── agente.py           # AgenteLineal: q̂(s, a) = w_a · x(s)
+├── sarsa.py            # semi-gradient SARSA
+├── q_learning.py       # semi-gradient Q-learning
+├── entrenamiento.py    # bucle común de entrenamiento + es_exito
+├── main.py             # CLI: entrenar, evaluar, mapas, render (--entorno)
+│
+├── evaluacion.py       # evaluación de la política greedy (vale para los 3 entornos)
+├── evalua_agente.py    # evalúa un agente guardado (.npz)
+├── influencia.py       # (sesión 1) área de influencia del tile coding
+├── figuras/entorno1/   # figuras del entorno 1 + script que las genera
+└── docs/               # enunciado y pautas del proyecto
 ```
-
-El resto de ficheros `.py` (`agente.py`, `representacion.py`, `sarsa.py`,
-`q_learning.py`, `entrenamiento.py`, `evaluacion.py`, `main.py`...) vienen de la
-sesión 1 (tile coding + SARSA/Q-learning lineal) y sirven de punto de partida.
-Todavía usan el entorno de navegación de la sesión 1 (`NavigationEnv`), así que
-hay que adaptarlos a `WarehouseEnv`.
 
 ## Puesta en marcha
 
@@ -48,7 +54,17 @@ pip install -r requirements.txt
 python env.py
 ```
 
-Uso básico:
+Entorno 1 con tile coding (código de la sesión 1 adaptado):
+
+```bash
+python main.py --entorno 1 --algoritmo ambos --alpha 0.025 --episodios 10000
+python main.py --entorno 1 --algoritmo sarsa --alpha 0.025 --mapa --render 3
+
+# Figuras del entorno 1 (entrena SARSA y Q-learning, < 1 min)
+python figuras/entorno1/genera_figuras.py
+```
+
+Uso directo del entorno:
 
 ```python
 from env import WarehouseEnv, ENTORNOS
@@ -62,10 +78,12 @@ obs, reward, terminated, truncated, info = env.step(env.action_space.sample())
 ## Estado
 
 Los entornos se resuelven en orden (1 → 2 → 3), con un único agente por entorno
-(no se permite ensamblar agentes).
+(no se permite ensamblar agentes ni separar los pesos por fases de la tarea).
 
-- [ ] Adaptar el código de la sesión 1 a `WarehouseEnv`
-- [ ] Ingeniería de variables: representación del estado (no basta el tile coding)
-- [ ] Diseñar la recompensa de cada entorno (`recompensa.py`)
-- [ ] Entrenar y evaluar: entorno 1 → 2 → 3
+- [x] **Entorno 1**: tile coding 10×10×8 + SARSA / Q-learning, 10 000 episodios,
+  α = 0,025, γ = 0,99. Política greedy en 100 posiciones de validación: 98 %
+  (SARSA) y 99 % (Q-learning) de éxito, 0 % de choques, +1,4 pasos sobre el
+  óptimo de media. Figuras en `figuras/entorno1/`.
+- [ ] Entorno 2: ingeniería de variables + aproximación no lineal
+- [ ] Entorno 3
 - [ ] Cuaderno de laboratorio y presentación (8 min)

@@ -1,6 +1,6 @@
-"""Bucle de entrenamiento común a SARSA y Q-learning (Práctica 3 · Sesión 1).
+"""Bucle de entrenamiento común a SARSA y Q-learning.
 
-Este fichero **no tiene huecos** y no hay que modificarlo. Se encarga de:
+Viene de la sesión 1, adaptado a ``WarehouseEnv``. Se encarga de:
 
 * pedir a vuestro programa de exploración el ``epsilon`` de cada episodio,
 * repetir episodios llamando al algoritmo que toca, y
@@ -25,18 +25,19 @@ import random
 
 import numpy as np
 
-from evaluacion import evalua, posiciones_aleatorias
+from evaluacion import entorno_de, evalua, posiciones_aleatorias
 
 NUM_POSICIONES_VALIDACION = 100
 
 
 def es_exito(obs, terminated) -> bool:
-    """``True`` si el episodio ha terminado en la zona objetivo.
+    """``True`` si el episodio ha terminado con éxito.
 
-    Chocar también termina el episodio: lo que distingue los dos finales es
-    la última componente de la observación cruda, ``objetivo``.
+    Vale para los tres entornos: sin choque (``obs[9]``) y con el objeto cogido
+    (``obs[8]``, entorno 1, donde coger termina el episodio) o entregado
+    (``obs[10]``, entornos 2 y 3). Una entrega fallida deja ambos a 0.
     """
-    return bool(terminated) and bool(obs[3])
+    return bool(terminated) and not obs[9] and bool(obs[8] or obs[10])
 
 
 def _comprueba_pesos(agente, k):
@@ -69,7 +70,7 @@ def entrena(
     """Entrena a ``agente`` durante ``num_episodios`` episodios.
 
     Args:
-        env: entorno de navegación.
+        env (WarehouseEnv): entorno del almacén.
         agente (AgenteLineal): agente cuyos pesos ``agente.w`` se actualizan.
         episodio (callable): ``episodio(env, agente, alpha, gamma, epsilon,
             rng) -> (retorno, pasos, exito)``. Ejecuta **un** episodio
@@ -92,6 +93,7 @@ def entrena(
     """
     rng = fija_semillas(env, seed)
     posiciones = posiciones_aleatorias(NUM_POSICIONES_VALIDACION)
+    entorno = entorno_de(env)
 
     retornos = np.zeros(num_episodios)
     pasos = np.zeros(num_episodios, dtype=int)
@@ -118,7 +120,7 @@ def entrena(
         exitos[k] = exito
         epsilons[k] = epsilon
         if evalua_cada and (k + 1) % evalua_cada == 0:
-            resultado = evalua(agente, posiciones)
+            resultado = evalua(agente, posiciones, entorno=entorno)
             validacion.append(
                 (k + 1, resultado["tasa_exito"], resultado["pasos_medios"])
             )

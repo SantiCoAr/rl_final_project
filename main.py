@@ -1,14 +1,14 @@
-"""Script principal de la Práctica 3, sesión 1 (Aprendizaje por Refuerzo · IMAT).
+"""Script principal: tile coding + SARSA / Q-learning en el almacén.
 
-Entrena un agente lineal con tile coding mediante semi-gradient SARSA y/o
-semi-gradient Q-learning en el entorno de navegación, lo evalúa con su política
-greedy en las posiciones de validación y, si se pide, guarda sus pesos para la
-leaderboard.
+Adaptado de la sesión 1 a ``WarehouseEnv``. Entrena un agente lineal con tile
+coding de la posición del agente mediante semi-gradient SARSA y/o
+semi-gradient Q-learning, lo evalúa con su política greedy en las posiciones
+de validación y, si se pide, guarda sus pesos.
 
-Uso básico:
+Uso básico (entorno 1):
 
-    python main.py --algoritmo sarsa --alpha <alpha>
-    python main.py --algoritmo ambos --alpha <alpha> --episodios 5000
+    python main.py --entorno 1 --algoritmo sarsa --alpha 0.025
+    python main.py --entorno 1 --algoritmo ambos --alpha 0.025 --episodios 5000
 
 Opciones útiles:
 
@@ -17,14 +17,10 @@ Opciones útiles:
     --graficas                          # curvas de aprendizaje y validación
     --mapa                              # max_a q̂(s, a) y política greedy
     --render 3                          # ver 3 episodios de la política greedy
-    --guarda agentes/G7 --grupo G7      # pesos para la leaderboard
+    --guarda agentes/e1                 # pesos en agentes/e1_<algoritmo>.npz
 
-La leaderboard solo admite agentes entrenados con PRESUPUESTO_EPISODIOS episodios
-como máximo (el valor por defecto de ``--episodios``).
-
-``alpha`` no tiene valor por defecto: elegidlo vosotros. El epsilon de cada
-episodio lo deciden ``epsilon_sarsa`` y ``epsilon_q_learning``.
-No hace falta editar este fichero: todo se cambia desde la línea de comandos.
+El epsilon de cada episodio lo deciden ``epsilon_sarsa`` y
+``epsilon_q_learning``; la recompensa de cada entorno, ``recompensa.RECOMPENSAS``.
 """
 
 from __future__ import annotations
@@ -37,16 +33,15 @@ from pathlib import Path
 import numpy as np
 
 from agente import AgenteLineal
-from env import ACTION_NAMES, NavigationEnv
+from env import ACTION_NAMES, ENTORNOS, WarehouseEnv
 from evaluacion import evalua, posiciones_aleatorias
+from recompensa import RECOMPENSAS
 from q_learning import q_learning
 from representacion import TileCoder
 from sarsa import sarsa
 
 # --- Hiperparámetros por defecto -------------------------------------------
-# Episodios máximos de un agente de la leaderboard
-PRESUPUESTO_EPISODIOS = 2000
-NUM_EPISODIOS = PRESUPUESTO_EPISODIOS
+NUM_EPISODIOS = 2000
 GAMMA = 0.99
 N_TILES = (10, 10)
 NUM_TILINGS = 8
@@ -61,8 +56,15 @@ ALGORITMOS = {"sarsa": sarsa, "q_learning": q_learning}
 
 def build_parser():
     parser = argparse.ArgumentParser(
-        description="Práctica 3, sesión 1: navegación con tile coding.",
+        description="Tile coding + SARSA / Q-learning en el almacén.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    parser.add_argument(
+        "--entorno",
+        type=int,
+        choices=sorted(RECOMPENSAS),
+        default=1,
+        help="Entorno del almacén (1, 2 o 3).",
     )
     parser.add_argument(
         "--algoritmo",
@@ -77,7 +79,7 @@ def build_parser():
         "--episodios",
         type=int,
         default=NUM_EPISODIOS,
-        help="Episodios de entrenamiento (la leaderboard admite hasta 2000).",
+        help="Episodios de entrenamiento.",
     )
     parser.add_argument(
         "--gamma", type=float, default=GAMMA, help="Factor de descuento."
@@ -121,20 +123,18 @@ def build_parser():
         metavar="PREFIJO",
         help="Guarda los pesos en PREFIJO_<algoritmo>.npz.",
     )
-    parser.add_argument(
-        "--grupo",
-        type=str,
-        default="sin_grupo",
-        help="Grupo (obligatorio con --guarda).",
-    )
     return parser
 
 
+def crea_entorno(entorno, **kwargs):
+    return WarehouseEnv(**ENTORNOS[entorno], recompensa=RECOMPENSAS[entorno], **kwargs)
+
+
 def entrena_uno(nombre, args):
-    env = NavigationEnv()
+    env = crea_entorno(args.entorno)
     coder = TileCoder(n_tiles=args.n_tiles, num_tilings=args.num_tilings)
     agente = AgenteLineal(coder, num_acciones=env.action_space.n, q0=args.q0)
-    print(f"\n=== {nombre.upper()} · {coder} · alpha = {args.alpha} ===")
+    print(f"\n=== Entorno {args.entorno} · {nombre.upper()} · {coder} · alpha = {args.alpha} ===")
     inicio = time.time()
     historial = ALGORITMOS[nombre](
         env,
@@ -165,11 +165,11 @@ def entrena_uno(nombre, args):
     return agente, historial
 
 
-def informa_evaluacion(nombre, agente):
-    resultado = evalua(agente, posiciones_aleatorias(100))
+def informa_evaluacion(nombre, agente, entorno):
+    resultado = evalua(agente, posiciones_aleatorias(100), entorno=entorno)
     finales = dict(zip(*np.unique(resultado["final"], return_counts=True)))
     print(
-        f"{nombre}: llega {resultado['llegadas']} de 100 · pasos medios "
+        f"{nombre}: éxito en {resultado['exitos']} de 100 · pasos medios "
         f"{resultado['pasos_medios']:.2f} · finales {finales}"
     )
 
@@ -204,17 +204,22 @@ def dibuja_graficas(historiales):
 
 
 def dibuja_mapa(nombre, agente, resolucion=0.1):
+    """Valor y política greedy sobre la posición (entorno 1: objetos fijos)."""
     import matplotlib.pyplot as plt
 
-    from env import AGENT_STEP, HEIGHT, WIDTH, draw_environment, in_target, is_collision
+    from env import AGENT_STEP, FIXED_OBJECTS, HEIGHT, PICK, WIDTH, draw_environment, is_collision
+
+    # La observación completa con los objetos en su sitio y sin objeto cogido.
+    def obs_en(x, y):
+        return np.array([x, y, *np.ravel(FIXED_OBJECTS), 0, 0, 0], dtype=float)
 
     xs = np.arange(resolucion / 2, WIDTH, resolucion)
     ys = np.arange(resolucion / 2, HEIGHT, resolucion)
     valor = np.full((len(ys), len(xs)), np.nan)
     for i, y in enumerate(ys):
         for j, x in enumerate(xs):
-            if not is_collision(x, y) and not in_target(x, y):
-                valor[i, j] = agente.q((x, y)).max()
+            if not is_collision(x, y):
+                valor[i, j] = agente.q(obs_en(x, y)).max()
 
     fig, ax = plt.subplots(figsize=(7, 6))
     im = ax.imshow(valor, origin="lower", extent=(0, WIDTH, 0, HEIGHT), cmap="viridis")
@@ -224,27 +229,32 @@ def dibuja_mapa(nombre, agente, resolucion=0.1):
     dx = {0: (0, 1), 1: (0, -1), 2: (-1, 0), 3: (1, 0)}
     for x in flechas:
         for y in flechas:
-            if not is_collision(x, y) and not in_target(x, y):
-                u, v = dx[agente.accion_greedy((x, y))]
+            if is_collision(x, y):
+                continue
+            accion = agente.accion_greedy(obs_en(x, y))
+            if accion == PICK:
+                ax.plot(x, y, "w*", markersize=6)
+            elif accion in dx:
+                u, v = dx[accion]
                 ax.arrow(x, y, u * AGENT_STEP, v * AGENT_STEP, head_width=0.08)
-    ax.set_title(f"{nombre}: valor y política greedy")
+    for ox, oy in FIXED_OBJECTS:
+        ax.plot(ox, oy, "o", color="royalblue", markersize=8)
+    ax.set_title(f"{nombre}: valor y política greedy (★ = coger)")
 
 
-def visualiza(agente, n):
-    env = NavigationEnv(render_mode="human")
+def visualiza(agente, n, entorno):
+    env = crea_entorno(entorno, render_mode="human")
     for posicion in posiciones_aleatorias(n, seed=1):
         obs, _ = env.reset(options={"posicion": posicion})
         acciones = []
         while True:
             accion = agente.accion_greedy(obs)
             acciones.append(ACTION_NAMES[accion])
-            obs, _, terminated, truncated, _ = env.step(accion)
+            obs, _, terminated, truncated, info = env.step(accion)
             env.render()
             if terminated or truncated:
                 break
-        final = (
-            "objetivo" if env.target else "choque" if env.collision else "sin llegar"
-        )
+        final = info["evento"] if terminated else "sin llegar"
         x, y = posicion
         print(f"Desde ({x:.2f}, {y:.2f}): {env.steps} pasos, {final}")
     env.close()
@@ -253,8 +263,6 @@ def visualiza(agente, n):
 def main():
     parser = build_parser()
     args = parser.parse_args()
-    if args.guarda and args.grupo == "sin_grupo":
-        parser.error("con --guarda hay que indicar el grupo: --grupo G7")
     nombres = list(ALGORITMOS) if args.algoritmo == "ambos" else [args.algoritmo]
 
     agentes, historiales = {}, {}
@@ -263,20 +271,15 @@ def main():
 
     print("\n=== Política greedy en las 100 posiciones de validación ===")
     for nombre, agente in agentes.items():
-        informa_evaluacion(nombre, agente)
+        informa_evaluacion(nombre, agente, args.entorno)
 
     if args.guarda:
-        if args.episodios > PRESUPUESTO_EPISODIOS:
-            print(
-                f"AVISO: {args.episodios} episodios superan el presupuesto de "
-                f"{PRESUPUESTO_EPISODIOS}: este agente no entra en la leaderboard."
-            )
         Path(args.guarda).parent.mkdir(parents=True, exist_ok=True)
         for nombre, agente in agentes.items():
             ruta = f"{args.guarda}_{nombre}.npz"
             agente.guarda(
                 ruta,
-                grupo=args.grupo,
+                entorno=args.entorno,
                 algoritmo=nombre,
                 episodios=args.episodios,
                 alpha=args.alpha,
@@ -290,14 +293,14 @@ def main():
 
     if args.render:
         for agente in agentes.values():
-            visualiza(agente, args.render)
+            visualiza(agente, args.render, args.entorno)
 
     if args.graficas or args.mapa:
         import matplotlib.pyplot as plt
 
         if args.graficas:
             dibuja_graficas(historiales)
-        if args.mapa:
+        if args.mapa and args.entorno == 1:
             for nombre, agente in agentes.items():
                 dibuja_mapa(nombre, agente)
         plt.show()

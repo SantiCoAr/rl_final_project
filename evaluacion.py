@@ -1,78 +1,112 @@
-"""Evaluación de la política greedy de un agente (Práctica 3 · Sesión 1).
+"""Evaluación de la política greedy de un agente en el almacén.
 
-Es la misma función con la que los profesores calculan la leaderboard: el
-agente parte de cada posición de una lista, actúa con su política greedy
-determinista (``AgenteLineal.accion_greedy``, sin exploración) y se anota si
-llega a la zona objetivo y en cuántos pasos.
+Adaptado de la sesión 1 a ``WarehouseEnv``: el agente parte de cada posición
+de una lista, actúa con su política greedy determinista
+(``agente.accion_greedy``, sin exploración) y se anota cómo acaba y en cuántos
+pasos.
 
-Un episodio de evaluación acaba al llegar al objetivo (éxito), al chocar
-(fracaso) o al cumplir ``MAX_PASOS_EVALUACION`` pasos sin ninguna de las dos
-cosas (fracaso: la política da vueltas).
-
-Este fichero NO debe modificarse durante la práctica.
+Un episodio de evaluación acaba con éxito (coger un objeto en el entorno 1,
+entregarlo en la zona en los entornos 2 y 3), con fracaso (choque o entrega
+fuera de la zona) o al cumplir ``MAX_PASOS_EVALUACION`` pasos sin ninguna de
+esas cosas (la política da vueltas).
 """
 
 from __future__ import annotations
 
 import numpy as np
 
-from env import NavigationEnv
+from env import ENTORNOS, WarehouseEnv
 
-# Ningún punto de partida necesita más de 60 pasos para llegar al objetivo.
-MAX_PASOS_EVALUACION = 200
-# Semilla de las posiciones de validación que podéis usar durante la práctica.
-# Las de la leaderboard salen de otra semilla, que no se publica.
+# Margen amplio: ningún camino óptimo del entorno 1 pasa de unos 45 pasos.
+MAX_PASOS_EVALUACION = 300
+# Semilla de las posiciones de validación (la misma que en la sesión 1).
 SEMILLA_VALIDACION = 2627
 
-OBJETIVO, CHOQUE, SIN_LLEGAR = "objetivo", "choque", "sin llegar"
+EXITO, CHOQUE, ENTREGA_FALLIDA, SIN_LLEGAR = (
+    "exito",
+    "choque",
+    "entrega_fallida",
+    "sin llegar",
+)
 
 
 def _recompensa_nula(*_):
     return 0.0
 
 
+def entorno_de(env) -> int:
+    """Número de entorno (1, 2 o 3) de un ``WarehouseEnv``."""
+    config = {"random_objects": env.random_objects, "drop": env.drop}
+    for n, c in ENTORNOS.items():
+        if c == config:
+            return n
+    raise ValueError(f"Configuración de entorno desconocida: {config}")
+
+
 def posiciones_aleatorias(n, seed=SEMILLA_VALIDACION) -> np.ndarray:
-    """``n`` posiciones iniciales con la misma distribución que ``env.reset()``."""
-    env = NavigationEnv(recompensa=_recompensa_nula)
+    """``n`` posiciones iniciales con la misma distribución que ``env.reset()``.
+
+    Las posiciones libres no dependen de los objetos, así que valen para los
+    tres entornos.
+    """
+    env = WarehouseEnv(**ENTORNOS[1], recompensa=_recompensa_nula)
     env.reset(seed=seed)
     posiciones = [env.reset()[0][:2] for _ in range(n)]
     return np.array(posiciones, dtype=float)
 
 
-def evalua(agente, posiciones, max_pasos=MAX_PASOS_EVALUACION) -> dict:
+def evalua(
+    agente, posiciones, entorno=1, max_pasos=MAX_PASOS_EVALUACION, seed=SEMILLA_VALIDACION
+) -> dict:
     """Evalúa la política greedy de ``agente`` desde cada posición.
 
     Args:
-        agente (AgenteLineal): agente a evaluar.
+        agente: objeto con ``accion_greedy(obs) -> int``.
         posiciones (array-like): posiciones iniciales ``(x, y)``.
+        entorno (int): 1, 2 o 3 (ver ``env.ENTORNOS``).
         max_pasos (int): pasos máximos por episodio.
+        seed (int): semilla del entorno; en el entorno 3 fija la posición de
+            los objetos de cada episodio.
 
     Returns:
         dict con:
-            * ``llegadas`` (int): episodios que acaban en la zona objetivo.
-            * ``tasa_exito`` (float): ``llegadas / len(posiciones)``.
+            * ``exitos`` (int) y ``tasa_exito`` (float).
+            * ``tasa_choque`` (float).
             * ``pasos_medios`` (float): pasos medios de los episodios con
               éxito (``nan`` si no hay ninguno).
             * ``pasos`` (np.ndarray[int]): pasos de cada episodio.
-            * ``final`` (np.ndarray[str]): ``"objetivo"``, ``"choque"`` o
-              ``"sin llegar"`` en cada episodio.
+            * ``final`` (np.ndarray[str]): ``"exito"``, ``"choque"``,
+              ``"entrega_fallida"`` o ``"sin llegar"`` en cada episodio.
     """
-    env = NavigationEnv(recompensa=_recompensa_nula, max_steps=max_pasos)
+    env = WarehouseEnv(
+        **ENTORNOS[entorno], recompensa=_recompensa_nula, max_steps=max_pasos
+    )
+    env.reset(seed=seed)
     posiciones = np.asarray(posiciones, dtype=float)
     pasos = np.zeros(len(posiciones), dtype=int)
     final = np.empty(len(posiciones), dtype=object)
     for k, posicion in enumerate(posiciones):
         obs, _ = env.reset(options={"posicion": posicion})
+        evento = None
         while True:
-            obs, _, terminated, truncated, _ = env.step(agente.accion_greedy(obs))
+            obs, _, terminated, truncated, info = env.step(agente.accion_greedy(obs))
+            evento = info["evento"]
             if terminated or truncated:
                 break
         pasos[k] = env.steps
-        final[k] = OBJETIVO if env.target else CHOQUE if env.collision else SIN_LLEGAR
-    exito = final == OBJETIVO
+        if evento == "choque":
+            final[k] = CHOQUE
+        elif evento == "entrega_fallida":
+            final[k] = ENTREGA_FALLIDA
+        elif terminated:
+            final[k] = EXITO
+        else:
+            final[k] = SIN_LLEGAR
+    exito = final == EXITO
     return {
-        "llegadas": int(exito.sum()),
+        "exitos": int(exito.sum()),
         "tasa_exito": float(exito.mean()),
+        "tasa_choque": float((final == CHOQUE).mean()),
         "pasos_medios": float(pasos[exito].mean()) if exito.any() else float("nan"),
         "pasos": pasos,
         "final": final.astype(str),
