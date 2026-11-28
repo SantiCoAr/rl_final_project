@@ -1,0 +1,26 @@
+Empieza final semilla 0
+Empieza final semilla 1
+Empieza final semilla 2
+Empieza sin_curriculo semilla 0
+Empieza sin_shaping semilla 0
+Empieza potencial semilla 0
+Termina final semilla 1: Terminado en 22.2 min (11384 episodios). Mejor validación en 360000 pasos: éxito 99%, pa
+Empieza premio_coger semilla 0
+Termina sin_curriculo semilla 0: Terminado en 23.0 min (6738 episodios). Mejor validación en 350000 pasos: éxito 90%, pas
+Empieza cruda semilla 0
+Termina final semilla 0: Terminado en 24.6 min (9303 episodios). Mejor validación en 380000 pasos: éxito 89%, pas
+Empieza sin_curriculo semilla 1
+Termina final semilla 2: Terminado en 25.0 min (7513 episodios). Mejor validación en 190000 pasos: éxito 87%, pas
+Empieza sin_shaping semilla 1
+Termina potencial semilla 0: Terminado en 25.8 min (8561 episodios). Mejor validación en 250000 pasos: éxito 93%, pas
+Empieza potencial semilla 1
+Termina sin_shaping semilla 0: Terminado en 32.7 min (3665 episodios). Mejor validación en 10000 pasos: éxito 0%, pasos
+Empieza premio_coger semilla 1
+Termina cruda semilla 0: Terminado en 30.1 min (4435 episodios). Mejor validación en 10000 pasos: éxito 0%, pasos
+Empieza cruda semilla 1
+Termina sin_curriculo semilla 1: Terminado en 32.2 min (4729 episodios). Mejor validación en 370000 pasos: éxito 80%, pas
+Termina potencial semilla 1: Terminado en 33.0 min (6483 episodios). Mejor validación en 210000 pasos: éxito 72%, pas
+Termina premio_coger semilla 0: Terminado en 37.5 min (4265 episodios). Mejor validación en 250000 pasos: éxito 13%, pas
+Termina sin_shaping semilla 1: Terminado en 35.2 min (3733 episodios). Mejor validación en 10000 pasos: éxito 0%, pasos
+Termina premio_coger semilla 1: Terminado en 30.4 min (4046 episodios). Mejor validación en 360000 pasos: éxito 13%, pas
+Termina cruda semilla 1: Terminado en 13.2 min (5034 episodios). Mejor validación en 10000 pasos: éxito 0%, pasos

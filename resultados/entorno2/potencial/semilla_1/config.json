@@ -1,0 +1,53 @@
+{
+  "entorno": 2,
+  "pasos": 400000,
+  "seed": 1,
+  "recompensa": "potencial",
+  "representacion": "ingenieria",
+  "max_pasos": 200,
+  "evalua_cada": 10000,
+  "inicio_con_objeto": 0.5,
+  "salida": "resultados/entorno2/potencial/semilla_1",
+  "lr": null,
+  "lr_final": null,
+  "n_steps": null,
+  "red": null,
+  "exploracion": null,
+  "eps_final": null,
+  "buffer": null,
+  "target": null,
+  "batch": null,
+  "gamma": null,
+  "doble": false,
+  "hiperparametros": {
+    "policy_kwargs": {
+      "net_arch": [
+        128,
+        128
+      ]
+    },
+    "learning_rate": 0.0005,
+    "buffer_size": 100000,
+    "learning_starts": 5000,
+    "batch_size": 128,
+    "gamma": 0.99,
+    "train_freq": 4,
+    "gradient_steps": 1,
+    "target_update_interval": 2000,
+    "tau": 1.0,
+    "n_steps": 3,
+    "exploration_initial_eps": 1.0,
+    "exploration_final_eps": 0.02,
+    "exploration_fraction": 0.1,
+    "max_grad_norm": 10.0
+  },
+  "duracion_s": 1979.0,
+  "episodios": 6483,
+  "versiones": {
+    "python": "3.10.12",
+    "numpy": "2.2.6",
+    "torch": "2.14.1+cpu",
+    "gymnasium": "1.4.0",
+    "stable_baselines3": "2.9.2"
+  }
+}

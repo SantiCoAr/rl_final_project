@@ -1,0 +1,22 @@
+Entorno 2 · recompensa potencial_sr · variables ingenieria · semilla 0 · 300000 pasos · Double DQN
+Red: QNetwork(
+  (features_extractor): FlattenExtractor(
+    (flatten): Flatten(start_dim=1, end_dim=-1)
+  )
+  (q_net): Sequential(
+    (0): Linear(in_features=17, out_features=128, bias=True)
+    (1): ReLU()
+    (2): Linear(in_features=128, out_features=128, bias=True)
+    (3): ReLU()
+    (4): Linear(in_features=128, out_features=6, bias=True)
+  )
+)
+     10000 pasos · eps 0.67 · validación: éxito   0.0% choque   4.0% fallida  0.0% bucle 96.0% pasos   nan · pérdida 7.652
+     20000 pasos · eps 0.35 · validación: éxito   0.0% choque   0.0% fallida  0.0% bucle 100.0% pasos   nan · pérdida 5.374
+     30000 pasos · eps 0.02 · validación: éxito   0.0% choque   0.0% fallida  0.0% bucle 100.0% pasos   nan · pérdida 3.550
+     40000 pasos · eps 0.02 · validación: éxito   0.0% choque   1.0% fallida  0.0% bucle 99.0% pasos   nan · pérdida 2.485
+     50000 pasos · eps 0.02 · validación: éxito   0.0% choque   0.0% fallida  0.0% bucle 100.0% pasos   nan · pérdida 1.923
+     60000 pasos · eps 0.02 · validación: éxito   0.0% choque   1.0% fallida  0.0% bucle 99.0% pasos   nan · pérdida 1.555
+     70000 pasos · eps 0.02 · validación: éxito   0.0% choque   1.0% fallida  0.0% bucle 99.0% pasos   nan · pérdida 1.248
+     80000 pasos · eps 0.02 · validación: éxito   0.0% choque   0.0% fallida  0.0% bucle 100.0% pasos   nan · pérdida 1.096
+     90000 pasos · eps 0.02 · validación: éxito   0.0% choque   0.0% fallida  0.0% bucle 100.0% pasos   nan · pérdida 0.962

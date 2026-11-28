@@ -1,3 +1,8 @@
-gymnasium>=1.0
-numpy>=1.26
-matplotlib>=3.8
+# Versiones con las que se han obtenido los resultados (Python 3.10)
+numpy==2.2.6
+gymnasium==1.4.0
+matplotlib==3.10.9
+# Entornos 2 y 3 (DQN). PyTorch en versión CPU (más ligera; la red es pequeña):
+#   pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
+torch==2.14.1
+stable-baselines3==2.9.2

@@ -10,7 +10,10 @@ runs/
 checkpoints/
 *.pt
 *.pth
-*.zip
+# Zips sueltos en la raíz (p. ej. el material descargado de Moodle). Los modelos
+# de resultados/ sí se versionan, salvo el modelo final (se usa el mejor).
+/*.zip
+resultados/**/modelo_final.zip
 
 # Editor / SO
 .vscode/
@@ -19,3 +22,6 @@ checkpoints/
 
 # Metadatos de Windows al copiar a WSL
 *:Zone.Identifier
+
+# Modelos a los 100 000 pasos para la figura del currículo (sí se versionan)
+!resultados/entorno2/curriculo_100k/**/modelo_final.zip

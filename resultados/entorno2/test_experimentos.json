@@ -1,0 +1,80 @@
+{
+ "cruda/semilla_0": {
+  "tasa_exito": 0.0,
+  "tasa_choque": 0.24,
+  "tasa_sin_llegar": 0.76,
+  "pasos_medios": NaN
+ },
+ "cruda/semilla_1": {
+  "tasa_exito": 0.0,
+  "tasa_choque": 0.716,
+  "tasa_sin_llegar": 0.284,
+  "pasos_medios": NaN
+ },
+ "final/semilla_0": {
+  "tasa_exito": 0.946,
+  "tasa_choque": 0.035,
+  "tasa_sin_llegar": 0.019,
+  "pasos_medios": 41.75581395348837
+ },
+ "final/semilla_1": {
+  "tasa_exito": 0.988,
+  "tasa_choque": 0.005,
+  "tasa_sin_llegar": 0.007,
+  "pasos_medios": 40.70647773279352
+ },
+ "final/semilla_2": {
+  "tasa_exito": 0.853,
+  "tasa_choque": 0.08,
+  "tasa_sin_llegar": 0.067,
+  "pasos_medios": 39.807737397420865
+ },
+ "potencial/semilla_0": {
+  "tasa_exito": 0.894,
+  "tasa_choque": 0.064,
+  "tasa_sin_llegar": 0.042,
+  "pasos_medios": 38.90492170022372
+ },
+ "potencial/semilla_1": {
+  "tasa_exito": 0.703,
+  "tasa_choque": 0.002,
+  "tasa_sin_llegar": 0.295,
+  "pasos_medios": 38.412517780938835
+ },
+ "premio_coger/semilla_0": {
+  "tasa_exito": 0.197,
+  "tasa_choque": 0.029,
+  "tasa_sin_llegar": 0.774,
+  "pasos_medios": 39.0
+ },
+ "premio_coger/semilla_1": {
+  "tasa_exito": 0.216,
+  "tasa_choque": 0.018,
+  "tasa_sin_llegar": 0.766,
+  "pasos_medios": 41.282407407407405
+ },
+ "sin_curriculo/semilla_0": {
+  "tasa_exito": 0.915,
+  "tasa_choque": 0.065,
+  "tasa_sin_llegar": 0.02,
+  "pasos_medios": 45.69945355191257
+ },
+ "sin_curriculo/semilla_1": {
+  "tasa_exito": 0.802,
+  "tasa_choque": 0.061,
+  "tasa_sin_llegar": 0.137,
+  "pasos_medios": 53.64089775561097
+ },
+ "sin_shaping/semilla_0": {
+  "tasa_exito": 0.0,
+  "tasa_choque": 0.0,
+  "tasa_sin_llegar": 1.0,
+  "pasos_medios": NaN
+ },
+ "sin_shaping/semilla_1": {
+  "tasa_exito": 0.0,
+  "tasa_choque": 0.002,
+  "tasa_sin_llegar": 0.998,
+  "pasos_medios": NaN
+ }
+}

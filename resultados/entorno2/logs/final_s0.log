@@ -1,0 +1,54 @@
+Entorno 2 · recompensa progreso · variables ingenieria · semilla 0 · 400000 pasos · DQN
+Red: QNetwork(
+  (features_extractor): FlattenExtractor(
+    (flatten): Flatten(start_dim=1, end_dim=-1)
+  )
+  (q_net): Sequential(
+    (0): Linear(in_features=17, out_features=128, bias=True)
+    (1): ReLU()
+    (2): Linear(in_features=128, out_features=128, bias=True)
+    (3): ReLU()
+    (4): Linear(in_features=128, out_features=6, bias=True)
+  )
+)
+     10000 pasos · eps 0.76 · validación: éxito   0.0% choque  10.0% fallida  0.0% bucle 90.0% pasos   nan · pérdida 7.050
+     20000 pasos · eps 0.51 · validación: éxito   0.0% choque   4.0% fallida  0.0% bucle 96.0% pasos   nan · pérdida 5.872
+     30000 pasos · eps 0.27 · validación: éxito   0.0% choque   1.0% fallida  0.0% bucle 99.0% pasos   nan · pérdida 5.165
+     40000 pasos · eps 0.02 · validación: éxito  35.0% choque   0.0% fallida  0.0% bucle 65.0% pasos  52.2 · pérdida 4.743
+     50000 pasos · eps 0.02 · validación: éxito   3.0% choque   0.0% fallida  0.0% bucle 97.0% pasos  40.7 · pérdida 4.560
+     60000 pasos · eps 0.02 · validación: éxito   3.0% choque   0.0% fallida  0.0% bucle 97.0% pasos  39.0 · pérdida 4.449
+     70000 pasos · eps 0.02 · validación: éxito  11.0% choque   2.0% fallida  0.0% bucle 87.0% pasos  48.1 · pérdida 4.417
+     80000 pasos · eps 0.02 · validación: éxito   6.0% choque   2.0% fallida  0.0% bucle 92.0% pasos  35.8 · pérdida 4.708
+     90000 pasos · eps 0.02 · validación: éxito  16.0% choque   2.0% fallida  0.0% bucle 82.0% pasos  49.2 · pérdida 4.861
+    100000 pasos · eps 0.02 · validación: éxito   4.0% choque   2.0% fallida  0.0% bucle 94.0% pasos  29.2 · pérdida 4.886
+    110000 pasos · eps 0.02 · validación: éxito  10.0% choque   0.0% fallida  0.0% bucle 90.0% pasos  47.3 · pérdida 5.053
+    120000 pasos · eps 0.02 · validación: éxito   5.0% choque   0.0% fallida  0.0% bucle 95.0% pasos  35.6 · pérdida 5.321
+    130000 pasos · eps 0.02 · validación: éxito  39.0% choque   0.0% fallida  0.0% bucle 61.0% pasos  43.1 · pérdida 5.257
+    140000 pasos · eps 0.02 · validación: éxito  26.0% choque   0.0% fallida  0.0% bucle 74.0% pasos  38.0 · pérdida 5.300
+    150000 pasos · eps 0.02 · validación: éxito  30.0% choque   0.0% fallida  0.0% bucle 70.0% pasos  43.5 · pérdida 5.314
+    160000 pasos · eps 0.02 · validación: éxito  50.0% choque  18.0% fallida  0.0% bucle 32.0% pasos  42.8 · pérdida 5.752
+    170000 pasos · eps 0.02 · validación: éxito   5.0% choque  32.0% fallida  0.0% bucle 63.0% pasos  33.2 · pérdida 6.336
+    180000 pasos · eps 0.02 · validación: éxito  52.0% choque   7.0% fallida  0.0% bucle 41.0% pasos  40.9 · pérdida 6.828
+    190000 pasos · eps 0.02 · validación: éxito  50.0% choque   4.0% fallida  0.0% bucle 46.0% pasos  43.9 · pérdida 7.344
+    200000 pasos · eps 0.02 · validación: éxito  26.0% choque   9.0% fallida  0.0% bucle 65.0% pasos  45.6 · pérdida 7.613
+    210000 pasos · eps 0.02 · validación: éxito  66.0% choque   3.0% fallida  0.0% bucle 31.0% pasos  43.0 · pérdida 7.933
+    220000 pasos · eps 0.02 · validación: éxito  72.0% choque   0.0% fallida  0.0% bucle 28.0% pasos  42.6 · pérdida 8.039
+    230000 pasos · eps 0.02 · validación: éxito  71.0% choque   6.0% fallida  0.0% bucle 23.0% pasos  41.4 · pérdida 8.153
+    240000 pasos · eps 0.02 · validación: éxito  36.0% choque  25.0% fallida  0.0% bucle 39.0% pasos  40.2 · pérdida 8.036
+    250000 pasos · eps 0.02 · validación: éxito  35.0% choque  20.0% fallida  0.0% bucle 45.0% pasos  39.6 · pérdida 8.339
+    260000 pasos · eps 0.02 · validación: éxito  69.0% choque   1.0% fallida  0.0% bucle 30.0% pasos  41.7 · pérdida 8.742
+    270000 pasos · eps 0.02 · validación: éxito  71.0% choque   5.0% fallida  0.0% bucle 24.0% pasos  40.6 · pérdida 8.551
+    280000 pasos · eps 0.02 · validación: éxito  36.0% choque  22.0% fallida  0.0% bucle 42.0% pasos  34.1 · pérdida 8.116
+    290000 pasos · eps 0.02 · validación: éxito  59.0% choque  29.0% fallida  0.0% bucle 12.0% pasos  39.8 · pérdida 7.538
+    300000 pasos · eps 0.02 · validación: éxito  74.0% choque  13.0% fallida  0.0% bucle 13.0% pasos  40.0 · pérdida 7.092
+    310000 pasos · eps 0.02 · validación: éxito  88.0% choque   0.0% fallida  0.0% bucle 12.0% pasos  41.0 · pérdida 6.814
+    320000 pasos · eps 0.02 · validación: éxito  84.0% choque   2.0% fallida  0.0% bucle 14.0% pasos  40.2 · pérdida 5.955
+    330000 pasos · eps 0.02 · validación: éxito  85.0% choque   3.0% fallida  0.0% bucle 12.0% pasos  41.4 · pérdida 5.254
+    340000 pasos · eps 0.02 · validación: éxito  79.0% choque   8.0% fallida  0.0% bucle 13.0% pasos  40.3 · pérdida 4.830
+    350000 pasos · eps 0.02 · validación: éxito  66.0% choque  13.0% fallida  0.0% bucle 21.0% pasos  40.5 · pérdida 4.584
+    360000 pasos · eps 0.02 · validación: éxito  83.0% choque   6.0% fallida  0.0% bucle 11.0% pasos  40.5 · pérdida 4.064
+    370000 pasos · eps 0.02 · validación: éxito  67.0% choque  23.0% fallida  0.0% bucle 10.0% pasos  41.5 · pérdida 3.553
+    380000 pasos · eps 0.02 · validación: éxito  89.0% choque   9.0% fallida  0.0% bucle  2.0% pasos  42.2 · pérdida 3.230
+    390000 pasos · eps 0.02 · validación: éxito  83.0% choque  11.0% fallida  0.0% bucle  6.0% pasos  40.4 · pérdida 3.015
+    400000 pasos · eps 0.02 · validación: éxito  87.0% choque  13.0% fallida  0.0% bucle  0.0% pasos  42.2 · pérdida 2.730
+Terminado en 24.6 min (9303 episodios). Mejor validación en 380000 pasos: éxito 89%, pasos 42.2. Resultados en resultados/entorno2/final/semilla_0/

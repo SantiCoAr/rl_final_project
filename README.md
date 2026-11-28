@@ -26,7 +26,9 @@ o una estantería.
 ```
 .
 ├── env.py              # WarehouseEnv (Gymnasium). NO se modifica.
-├── recompensa.py       # Recompensas de cada entorno (RECOMPENSAS[n])
+├── recompensa.py       # Recompensas de cada entorno (RECOMPENSAS[n]) y variantes del 2
+├── evaluacion.py       # Evaluación greedy (los 3 entornos) + pasos óptimos (búsqueda en anchura)
+├── evalua_agente.py    # Evalúa un agente guardado (.npz lineal o .zip DQN)
 │
 │   # Entorno 1: tile coding + SARSA / Q-learning lineal (código de la sesión 1)
 ├── representacion.py   # TileCoder: (x, y) -> índices de tiles activos
@@ -35,11 +37,17 @@ o una estantería.
 ├── q_learning.py       # semi-gradient Q-learning
 ├── entrenamiento.py    # bucle común de entrenamiento + es_exito
 ├── main.py             # CLI: entrenar, evaluar, mapas, render (--entorno)
-│
-├── evaluacion.py       # evaluación de la política greedy (vale para los 3 entornos)
-├── evalua_agente.py    # evalúa un agente guardado (.npz)
 ├── influencia.py       # (sesión 1) área de influencia del tile coding
-├── figuras/entorno1/   # figuras del entorno 1 + script que las genera
+│
+│   # Entornos 2 y 3: ingeniería de variables + DQN (stable-baselines3)
+├── variables.py        # obs (11 valores) -> 17 variables para la red
+├── agente_dqn.py       # hiperparámetros, currículo, adaptador AgenteDQN, registro
+├── entrena_dqn.py      # CLI: entrenar una DQN y guardar modelo + historial
+├── experimentos/       # lanzadores de todos los entrenamientos (entorno2.sh)
+├── resultados/         # modelos, historiales y logs de cada experimento
+│
+├── figuras/            # figuras de cada entorno + scripts que las generan
+├── CUADERNO.md         # cuaderno de laboratorio (diseño, experimentos, resultados)
 └── docs/               # enunciado y pautas del proyecto
 ```
 
@@ -64,6 +72,19 @@ python main.py --entorno 1 --algoritmo sarsa --alpha 0.025 --mapa --render 3
 python figuras/entorno1/genera_figuras.py
 ```
 
+Entorno 2 con DQN (PyTorch CPU + stable-baselines3, ver `requirements.txt`):
+
+```bash
+# Un entrenamiento con la configuración final (≈ 15-25 min en CPU)
+python entrena_dqn.py --entorno 2 --seed 0 --salida resultados/entorno2/final/semilla_0
+# Todos los experimentos del entorno 2 (13 entrenamientos en paralelo)
+experimentos/entorno2.sh
+# Evaluar un modelo guardado en las 1000 posiciones de test
+python evalua_agente.py resultados/entorno2/final/semilla_0/mejor_modelo.zip --n 1000 --seed 2026
+# Figuras y vídeo del entorno 2 (lee resultados/, no entrena)
+python figuras/entorno2/genera_figuras.py
+```
+
 Uso directo del entorno:
 
 ```python
@@ -84,6 +105,11 @@ Los entornos se resuelven en orden (1 → 2 → 3), con un único agente por ent
   α = 0,025, γ = 0,99. Política greedy en 100 posiciones de validación: 98 %
   (SARSA) y 99 % (Q-learning) de éxito, 0 % de choques, +1,4 pasos sobre el
   óptimo de media. Figuras en `figuras/entorno1/`.
-- [ ] Entorno 2: ingeniería de variables + aproximación no lineal
+- [x] **Entorno 2**: 17 variables + DQN (stable-baselines3) + recompensa
+  con término de progreso + currículo de inicios con objeto, 400 000 pasos.
+  Test (1000 salidas): 98,8 % de éxito con el modelo presentado (92,9 % de
+  media en 3 semillas), 0,5 % de choques, +3,3 pasos sobre el óptimo.
+  Diseño, experimentos y diagnósticos en `CUADERNO.md`; figuras y vídeo en
+  `figuras/entorno2/`.
 - [ ] Entorno 3
 - [ ] Cuaderno de laboratorio y presentación (8 min)

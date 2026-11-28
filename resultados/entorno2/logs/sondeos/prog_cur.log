@@ -1,0 +1,22 @@
+Entorno 2 · recompensa progreso · variables ingenieria · semilla 0 · 300000 pasos · DQN
+Red: QNetwork(
+  (features_extractor): FlattenExtractor(
+    (flatten): Flatten(start_dim=1, end_dim=-1)
+  )
+  (q_net): Sequential(
+    (0): Linear(in_features=17, out_features=128, bias=True)
+    (1): ReLU()
+    (2): Linear(in_features=128, out_features=128, bias=True)
+    (3): ReLU()
+    (4): Linear(in_features=128, out_features=6, bias=True)
+  )
+)
+     10000 pasos · eps 0.67 · validación: éxito   0.0% choque   5.0% fallida  0.0% bucle 95.0% pasos   nan · pérdida 5.263
+     20000 pasos · eps 0.35 · validación: éxito   0.0% choque   5.0% fallida  0.0% bucle 95.0% pasos   nan · pérdida 4.955
+     30000 pasos · eps 0.02 · validación: éxito   0.0% choque   1.0% fallida  0.0% bucle 99.0% pasos   nan · pérdida 4.139
+     40000 pasos · eps 0.02 · validación: éxito   0.0% choque   1.0% fallida  0.0% bucle 99.0% pasos   nan · pérdida 3.362
+     50000 pasos · eps 0.02 · validación: éxito   0.0% choque   1.0% fallida  0.0% bucle 99.0% pasos   nan · pérdida 2.665
+     60000 pasos · eps 0.02 · validación: éxito   0.0% choque   0.0% fallida  0.0% bucle 100.0% pasos   nan · pérdida 2.196
+     70000 pasos · eps 0.02 · validación: éxito   0.0% choque   0.0% fallida  0.0% bucle 100.0% pasos   nan · pérdida 1.931
+     80000 pasos · eps 0.02 · validación: éxito   0.0% choque   0.0% fallida  0.0% bucle 100.0% pasos   nan · pérdida 1.726
+     90000 pasos · eps 0.02 · validación: éxito   0.0% choque   1.0% fallida  0.0% bucle 99.0% pasos   nan · pérdida 1.517

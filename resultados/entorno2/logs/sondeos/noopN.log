@@ -1,0 +1,34 @@
+Entorno 2 · recompensa potencial_noop · variables ingenieria · semilla 0 · 200000 pasos · DQN
+Red: QNetwork(
+  (features_extractor): FlattenExtractor(
+    (flatten): Flatten(start_dim=1, end_dim=-1)
+  )
+  (q_net): Sequential(
+    (0): Linear(in_features=17, out_features=128, bias=True)
+    (1): ReLU()
+    (2): Linear(in_features=128, out_features=128, bias=True)
+    (3): ReLU()
+    (4): Linear(in_features=128, out_features=6, bias=True)
+  )
+)
+     10000 pasos · eps 0.53 · validación: éxito   0.0% choque  20.0% fallida  0.0% bucle 80.0% pasos   nan · pérdida 7.498
+     20000 pasos · eps 0.05 · validación: éxito   0.0% choque  12.0% fallida  0.0% bucle 88.0% pasos   nan · pérdida 5.186
+     30000 pasos · eps 0.05 · validación: éxito   0.0% choque   1.0% fallida  0.0% bucle 99.0% pasos   nan · pérdida 3.324
+     40000 pasos · eps 0.05 · validación: éxito   0.0% choque   7.0% fallida  0.0% bucle 93.0% pasos   nan · pérdida 2.439
+     50000 pasos · eps 0.05 · validación: éxito   0.0% choque  11.0% fallida  0.0% bucle 89.0% pasos   nan · pérdida 1.975
+     60000 pasos · eps 0.05 · validación: éxito   0.0% choque   1.0% fallida  0.0% bucle 99.0% pasos   nan · pérdida 1.668
+     70000 pasos · eps 0.05 · validación: éxito   0.0% choque   5.0% fallida  0.0% bucle 95.0% pasos   nan · pérdida 1.432
+     80000 pasos · eps 0.05 · validación: éxito   0.0% choque   6.0% fallida  0.0% bucle 94.0% pasos   nan · pérdida 1.255
+     90000 pasos · eps 0.05 · validación: éxito   0.0% choque   2.0% fallida  0.0% bucle 98.0% pasos   nan · pérdida 1.110
+    100000 pasos · eps 0.05 · validación: éxito   0.0% choque   1.0% fallida  0.0% bucle 99.0% pasos   nan · pérdida 1.000
+    110000 pasos · eps 0.05 · validación: éxito   0.0% choque   0.0% fallida  0.0% bucle 100.0% pasos   nan · pérdida 0.715
+    120000 pasos · eps 0.05 · validación: éxito   0.0% choque   4.0% fallida  0.0% bucle 96.0% pasos   nan · pérdida 0.391
+    130000 pasos · eps 0.05 · validación: éxito   0.0% choque   9.0% fallida  0.0% bucle 91.0% pasos   nan · pérdida 0.353
+    140000 pasos · eps 0.05 · validación: éxito   0.0% choque   8.0% fallida  0.0% bucle 92.0% pasos   nan · pérdida 0.383
+    150000 pasos · eps 0.05 · validación: éxito   0.0% choque   4.0% fallida  0.0% bucle 96.0% pasos   nan · pérdida 0.387
+    160000 pasos · eps 0.05 · validación: éxito   0.0% choque   1.0% fallida  0.0% bucle 99.0% pasos   nan · pérdida 0.395
+    170000 pasos · eps 0.05 · validación: éxito   0.0% choque   6.0% fallida  0.0% bucle 94.0% pasos   nan · pérdida 0.392
+    180000 pasos · eps 0.05 · validación: éxito   0.0% choque   3.0% fallida  0.0% bucle 97.0% pasos   nan · pérdida 0.398
+    190000 pasos · eps 0.05 · validación: éxito   0.0% choque   1.0% fallida  0.0% bucle 99.0% pasos   nan · pérdida 0.401
+    200000 pasos · eps 0.05 · validación: éxito   0.0% choque   4.0% fallida  0.0% bucle 96.0% pasos   nan · pérdida 0.407
+Terminado en 10.1 min (1443 episodios). Mejor validación en 10000 pasos: éxito 0%, pasos nan. Resultados en resultados_sondeo/noopN/
