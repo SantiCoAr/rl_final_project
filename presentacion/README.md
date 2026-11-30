@@ -30,7 +30,7 @@ Fuente: [docs/P3_pautas_proyecto_2627.pdf](../docs/P3_pautas_proyecto_2627.pdf),
 |---|---|---|---|
 | [intro_y_cierre.md](intro_y_cierre.md) | Introducción y conclusiones | por decidir | vacío |
 | [E1.md](E1.md) | Entorno 1 (y, opcionalmente, la sesión 1) | por decidir | vacío |
-| [E2.md](E2.md) | Entorno 2 | Santi | vacío |
+| [E2.md](E2.md) | Entorno 2 | Santi | hecho |
 | [E3.md](E3.md) | Entorno 3 | Pablo | hecho |
 
 ## Reparto de tiempo (propuesta, a decidir)

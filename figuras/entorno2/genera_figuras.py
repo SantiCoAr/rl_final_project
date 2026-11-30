@@ -18,6 +18,9 @@ entrena nada) y guarda en esta carpeta:
     09_politica.png               valor y acción greedy sin objeto / con objeto
     10_trayectorias.png           recorridos de la política greedy
     11_evaluacion_test.png        resultados en 1000 posiciones de test frente al óptimo
+    Explicación del entrenamiento con un ejemplo numérico
+    12_entrenamiento_jugar.png    paso, episodio, ε-greedy, recompensa y memoria
+    13_entrenamiento_aprender.png objetivo a 3 pasos, Huber, Adam, red objetivo
     video_entorno2.gif            vídeo de varios episodios
 
 Uso, desde la raíz del repositorio:
@@ -62,6 +65,7 @@ from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle  # noq
 from env import (  # noqa: E402
     ACTION_NAMES,
     AGENT_STEP,
+    DELIVERY_AREA,
     DROP,
     ENTORNOS,
     FIXED_OBJECTS,
@@ -83,6 +87,7 @@ from evaluacion import (  # noqa: E402
 from recompensa import (  # noqa: E402
     VARIANTES_2,
     pasos_restantes,
+    potencial,
     recompensa_2,
     recompensa_2_dispersa,
 )
@@ -1003,6 +1008,421 @@ def video(n_episodios=4, fps=10):
     print(f"  {ruta.relative_to(RAIZ)}")
 
 
+# ----------------------------------------------------------------- 12 y 13
+# Explicación del entrenamiento con un ejemplo numérico pequeño: un episodio
+# de 6 pasos que empieza con el objeto cogido a 3 movimientos de la zona. Las
+# recompensas son las reales (``recompensa_2``); los valores q̂ son de ejemplo.
+
+EJEMPLO_X = 5.0
+EJEMPLO_PASOS = (  # (y antes del paso, acción, número del sorteo de ε-greedy)
+    (8.25, "arriba", 0.63),
+    (8.50, "abajo", 0.04),
+    (8.25, "arriba", 0.71),
+    (8.50, "arriba", 0.38),
+    (8.75, "arriba", 0.90),
+    (9.00, "soltar", 0.55),
+)
+EJEMPLO_EPS = 0.1
+EJEMPLO_FILA = 52_301  # número de fila de la memoria del primer paso (de ejemplo)
+EJEMPLO_Q_PASO1 = {"arriba": 60, "abajo": 55, "izquierda": 57, "derecha": 57, "coger": 50, "soltar": -90}
+EJEMPLO_Q_OBJ_S4 = {"arriba": 88, "abajo": 86, "izquierda": 89, "derecha": 89, "coger": 87, "soltar": 95}
+
+
+def episodio_ejemplo():
+    """Filas (s, a, r, s', fin) del episodio de ejemplo, con la recompensa real."""
+    filas = []
+    for y, accion, sorteo in EJEMPLO_PASOS:
+        obs = obs_de(EJEMPLO_X, y, lleva=True)
+        faltan = int(round(-potencial(obs)))
+        if accion == "soltar":
+            r, y2, fin = recompensa_2(obs, DROP, obs, "entrega"), None, True
+        else:
+            y2 = y + (AGENT_STEP if accion == "arriba" else -AGENT_STEP)
+            r = recompensa_2(obs, ACTION_NAMES.index(accion), obs_de(EJEMPLO_X, y2, lleva=True), "movimiento")
+            fin = False
+        faltan2 = 0 if fin else int(round(-potencial(obs_de(EJEMPLO_X, y2, lleva=True))))
+        filas.append(dict(y=y, accion=accion, sorteo=sorteo, r=r, fin=fin, faltan=faltan, faltan2=faltan2, y2=y2))
+    return filas
+
+
+def num(v, dec=0, signo=False):
+    """Número con coma decimal y signo menos tipográfico."""
+    s = f"{v:+.{dec}f}" if signo else f"{v:.{dec}f}"
+    return s.replace("-", "−").replace(".", ",")
+
+
+def circulo(ax, x, y, texto, color, r=280, fontsize=9.5):
+    ax.scatter([x], [y], s=r, color=color, edgecolors="white", linewidths=1.2, zorder=7, clip_on=False)
+    ax.text(x, y, texto, ha="center", va="center", fontsize=fontsize, color="white", fontweight="bold", zorder=8)
+
+
+def circulo_ejes(ax, x, y, texto, color):
+    """Número en un círculo, en coordenadas del eje (para ejes con datos)."""
+    ax.text(x, y, texto, transform=ax.transAxes, ha="center", va="center", fontsize=9.5, color="white",
+            fontweight="bold", clip_on=False, zorder=8,
+            bbox=dict(boxstyle="circle,pad=0.3", fc=color, ec="white", lw=1.2))
+
+
+def figura_jugar():
+    filas = episodio_ejemplo()
+    azul_claro, naranja_claro, gris = "#e6f0fc", "#fdebe3", "#f3f2ee"
+    fig = plt.figure(figsize=(17, 11.5))
+    fig.suptitle("Entrenamiento (1/2) · JUGAR: cómo se genera la experiencia, paso a paso",
+                 fontsize=15, fontweight="bold", y=0.985)
+
+    # --- definiciones
+    ax = fig.add_axes([0.03, 0.855, 0.95, 0.095])
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.axis("off")
+    caja(ax, 0.005, 0.08, 0.31, 0.84,
+         "PASO  = una fila de la tabla de abajo:\nel agente ve el estado s → elige una acción a →\n"
+         "el entorno le devuelve la recompensa r, el nuevo estado s' y si terminó",
+         fc=azul_claro, ec=AZUL, fontsize=9.6)
+    caja(ax, 0.345, 0.08, 0.31, 0.84,
+         "EPISODIO  = todos los pasos desde que el agente aparece\nhasta que termina: entrega, choca, suelta fuera\n"
+         "o se agota el tiempo (200 pasos). Este ejemplo: 6 pasos",
+         fc=azul_claro, ec=AZUL, fontsize=9.6)
+    caja(ax, 0.685, 0.08, 0.31, 0.84,
+         "ENTRENAMIENTO  = 400.000 pasos seguidos (≈ 11.000 episodios).\nCuando un episodio termina, empieza otro:\n"
+         "50 % como en la evaluación, 50 % ya con un objeto cogido (currículo)",
+         fc=azul_claro, ec=AZUL, fontsize=9.6)
+
+    # --- mini mapa
+    ax = fig.add_axes([0.015, 0.40, 0.19, 0.43])
+    zx, zy, zw, zh = DELIVERY_AREA
+    ax.add_patch(Rectangle((zx, zy), zw, zh, fc="#bfe8c4", ec="#2e8b3d", lw=1.5, zorder=1))
+    ax.text(5.0, 9.38, "zona de entrega", ha="center", fontsize=9, color="#2e8b3d", fontweight="bold")
+    for y, f in ((8.25, 4), (8.5, 3), (8.75, 2), (9.0, 1)):
+        ax.plot([4.35, 5.65], [y, y], color=EJE, lw=0.8, ls=":", zorder=0)
+        ax.text(4.32, y + 0.04, f"y = {num(y, 2)}", ha="right", va="bottom", fontsize=8.5, color=TINTA_2)
+        ax.text(5.68, y + 0.04, f"faltan {f}", ha="left", va="bottom", fontsize=8.5, color=TINTA_2)
+    tramos = [(4.72, 8.25, 8.5, AZUL, -0.11), (4.98, 8.5, 8.25, NARANJA, -0.11), (5.24, 8.25, 8.5, AZUL, 0.11),
+              (5.24, 8.5, 8.75, AZUL, 0.11), (5.24, 8.75, 9.0, AZUL, 0.11)]
+    for k, (x, y0, y1, c, dx) in enumerate(tramos, start=1):
+        ax.add_patch(FancyArrowPatch((x, y0), (x, y1), arrowstyle="-|>", mutation_scale=13, color=c, lw=2,
+                                     shrinkA=6, shrinkB=4, zorder=4, ls="--" if c == NARANJA else "-"))
+        circulo(ax, x + dx, (y0 + y1) / 2, str(k), c, r=170, fontsize=8.5)
+    agente(ax, (4.72, 8.25), lleva=True, tam=0.06)
+    ax.text(4.98, 8.10, "salida (con el objeto)", ha="center", va="top", fontsize=8.5, color=TINTA_2)
+    ax.scatter([5.24], [9.0], marker="*", s=300, color="#0ca30c", zorder=6, edgecolors="white")
+    circulo(ax, 5.40, 9.08, "6", "#0ca30c", r=170, fontsize=8.5)
+    ax.text(5.40, 9.17, "soltar", ha="center", fontsize=9, color="#0ca30c", fontweight="bold")
+    ax.set_xlim(4.05, 5.95)
+    ax.set_ylim(7.95, 9.5)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    ax.set_title("El episodio en el mapa\n(zoom bajo la zona, x = 5)", fontsize=10.5)
+
+    # --- tabla del episodio
+    ax = fig.add_axes([0.215, 0.365, 0.775, 0.465])
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.axis("off")
+    cols = [0.0, 0.055, 0.20, 0.445, 0.535, 0.765, 0.865]
+    cab = ["Paso", "Estado s", f"¿Cómo elige la acción?  (ε = {num(EJEMPLO_EPS, 1)})", "Acción a",
+           "Recompensa r  =  −1 + progreso", "¿Fin?", "Se guarda en\nla memoria como"]
+    for x, t in zip(cols, cab):
+        ax.text(x + 0.004, 0.95, t, fontsize=9.6, fontweight="bold", color=TINTA, va="center")
+    ax.plot([0, 1], [0.905, 0.905], color=EJE, lw=1)
+    alto = 0.122
+    for i, f in enumerate(filas):
+        yc = 0.84 - i * alto
+        al_azar = f["sorteo"] < EJEMPLO_EPS
+        if al_azar:
+            ax.add_patch(Rectangle((0, yc - alto / 2 + 0.006), 1, alto - 0.012, fc=naranja_claro, ec="none", zorder=0))
+        color = NARANJA if al_azar else ("#0ca30c" if f["fin"] else AZUL)
+        circulo(ax, 0.022, yc, str(i + 1), color, r=210, fontsize=9)
+        estado = f"y = {num(f['y'], 2)} · faltan {f['faltan']}" + ("\n(dentro de la zona)" if f["faltan"] == 1 else "")
+        ax.text(cols[1] + 0.004, yc, estado, fontsize=9.3, va="center", color=TINTA)
+        if al_azar:
+            elige = f"sorteo {num(f['sorteo'], 2)} < ε  →  acción AL AZAR\n(explorar)"
+        else:
+            elige = f"sorteo {num(f['sorteo'], 2)} ≥ ε  →  la de mayor q̂\n(aprovechar lo aprendido)"
+        ax.text(cols[2] + 0.004, yc, elige, fontsize=9.0, va="center", color=NARANJA if al_azar else TINTA_2,
+                fontweight="bold" if al_azar else "normal")
+        simbolo = {"arriba": "↑ arriba", "abajo": "↓ abajo", "soltar": "soltar"}[f["accion"]]
+        ax.text(cols[3] + 0.004, yc, simbolo, fontsize=9.8, va="center", color=TINTA, fontweight="bold")
+        if f["fin"]:
+            rec = f"+100 (entrega) + (1 − 0)  =  {num(f['r'], signo=True)}"
+        else:
+            rec = f"−1 + ({f['faltan']} − {f['faltan2']})  =  {num(f['r'], signo=f['r'] != 0)}"
+        ax.text(cols[4] + 0.004, yc, rec, fontsize=9.6, va="center", color=TINTA,
+                fontweight="bold")
+        ax.text(cols[5] + 0.004, yc, "SÍ: entrega" if f["fin"] else "no", fontsize=9.4, va="center",
+                color="#0ca30c" if f["fin"] else TINTA_2, fontweight="bold" if f["fin"] else "normal")
+        ax.text(cols[6] + 0.004, yc, f"fila {miles(EJEMPLO_FILA + i)}", fontsize=9.2, va="center", color=NARANJA)
+    retorno = sum(f["r"] for f in filas)
+    yt = 0.84 - len(filas) * alto + 0.02
+    ax.plot([0, 1], [yt + 0.045, yt + 0.045], color=EJE, lw=1)
+    ax.text(0.004, yt,
+            f"Suma del episodio (retorno) = 0 − 2 + 0 + 0 + 0 + 101 = {num(retorno)}.    "
+            "Comprobación: 5 pasos × (−1) + 100 por entregar = 95, más el progreso total (faltaban 4 al salir, 0 al "
+            "acabar) = +4  →  99.\nEl paso 2 (al azar, hacia abajo) costó −2 y el paso 3 deshizo el camino con 0: el "
+            "rodeo sale 2 puntos más caro que ir directo (retorno 101). Por eso conviene el camino más corto.",
+            fontsize=9.0, color=TINTA_2, va="top")
+
+    # --- q̂ del paso 1
+    ax = fig.add_axes([0.06, 0.135, 0.17, 0.17])
+    nombres = list(EJEMPLO_Q_PASO1)
+    vals = [EJEMPLO_Q_PASO1[n] for n in nombres]
+    mejor = int(np.argmax(vals))
+    ax.barh(range(6), vals, color=[AZUL if k == mejor else AZULES[1] for k in range(6)], height=0.65)
+    for k, v in enumerate(vals):
+        ax.text(v + (3 if v >= 0 else -3), k, num(v), va="center", ha="left" if v >= 0 else "right", fontsize=8.5,
+                color=TINTA)
+    ax.set_yticks(range(6), nombres, fontsize=8.8)
+    ax.invert_yaxis()
+    ax.axvline(0, color=EJE, lw=1)
+    ax.set_xlim(-130, 95)
+    ax.set_xticks([])
+    ax.spines["bottom"].set_visible(False)
+    ax.set_title("Paso 1: lo que dice la red, q̂(s, ·)\n→ la mayor es «arriba»", fontsize=10)
+
+    # --- memoria
+    ax = fig.add_axes([0.30, 0.115, 0.68, 0.215])
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.axis("off")
+    ax.text(0.0, 0.97, "La memoria (experience replay): cada paso se apunta como una fila (s, a, r, s', fin)",
+            fontsize=10.5, fontweight="bold", color=TINTA, va="top")
+    filas_mem = [("…", "filas de episodios anteriores …", None)]
+    for i, f in enumerate(filas):
+        s2 = "— (terminó)" if f["fin"] else f"y = {num(f['y2'], 2)}, faltan {f['faltan2']}"
+        filas_mem.append((f"fila {miles(EJEMPLO_FILA + i)}",
+                          f"s: y = {num(f['y'], 2)}, faltan {f['faltan']}  |  a: {f['accion']}  |  "
+                          f"r: {num(f['r'], signo=f['r'] != 0)}  |  s': {s2}  |  fin: {'sí' if f['fin'] else 'no'}", i))
+    filas_mem.append(("…", "aquí seguirán las filas de los episodios siguientes …", None))
+    h = 0.098
+    for k, (idx, texto, i) in enumerate(filas_mem):
+        y = 0.80 - k * h
+        fc = naranja_claro if i is not None else gris
+        ax.add_patch(Rectangle((0.0, y - h / 2 + 0.006), 0.66, h - 0.012, fc=fc, ec="white", lw=1))
+        ax.text(0.008, y, idx, fontsize=8.4, va="center", color=NARANJA if i is not None else TINTA_SUAVE)
+        ax.text(0.095, y, texto, fontsize=8.4, va="center", color=TINTA if i is not None else TINTA_SUAVE)
+    ax.text(0.68, 0.80,
+            "• Caben las últimas 100.000 filas. Cuando se llena,\n  la fila nueva sustituye a la más antigua.\n\n"
+            "• Las filas no se usan ahora, en orden: la red aprende\n  sacando 128 filas AL AZAR de toda la memoria\n"
+            "  (figura 2/2). Así cada fila se repasa unas 32 veces\n  y se mezclan episodios distintos.\n\n"
+            "• En la memoria se guarda lo que pasó DE VERDAD,\n  también los pasos al azar como el 2.",
+            fontsize=9.2, color=TINTA_2, va="top")
+
+    # --- línea de tiempo del entrenamiento
+    ax = fig.add_axes([0.06, 0.03, 0.40, 0.07])
+    pasos = np.array([0, 40_000, 400_000])
+    ax.plot(pasos / 1000, [1.0, 0.02, 0.02], color=NARANJA, lw=2.2)
+    ax.axvspan(0, 5, color=gris, zorder=0)
+    ax.set_xlim(0, 400)
+    ax.set_ylim(0, 1.05)
+    ax.set_yticks([0.02, 1], ["0,02", "1"], fontsize=8)
+    ax.set_xticks([0, 40, 100, 200, 300, 400], ["0", "40k", "100k", "200k", "300k", "400k"], fontsize=8)
+    ax.set_xlabel("pasos del entrenamiento", fontsize=8.5)
+    ax.set_ylabel("ε", fontsize=10, rotation=0, labelpad=8)
+    ax.text(45, 0.55, "ε (probabilidad de acción al azar): de 1 a 0,02 en los primeros 40.000 pasos;\n"
+            "los primeros 5.000 (gris) son todo al azar y la red aún no aprende (solo llena la memoria)",
+            fontsize=8.5, color=TINTA_2, va="center")
+    ax = fig.add_axes([0.52, 0.015, 0.46, 0.09])
+    ax.axis("off")
+    ax.text(0, 1.0, "Lo que pasa además, mientras se juega:", fontsize=9.8, fontweight="bold", color=TINTA, va="top")
+    ax.text(0, 0.72,
+            "• cada 4 pasos: la red APRENDE con 128 filas al azar de la memoria  →  figura 2/2\n"
+            "• cada 2.000 pasos: se copia la red Q en la red objetivo  →  figura 2/2\n"
+            "• cada 10.000 pasos: examen sin azar en 100 salidas fijas; si es el mejor hasta ahora, se guarda",
+            fontsize=9.2, color=TINTA_2, va="top")
+    guarda(fig, SALIDA, "12_entrenamiento_jugar.png")
+
+
+def figura_aprender():
+    filas = episodio_ejemplo()
+    gamma = 0.99
+    azul_claro, naranja_claro, gris, verde_claro = "#e6f0fc", "#fdebe3", "#f3f2ee", "#e3f4e5"
+    fig = plt.figure(figsize=(17, 11.5))
+    fig.suptitle("Entrenamiento (2/2) · APRENDER: cómo se corrige la red con la memoria (cada 4 pasos)",
+                 fontsize=15, fontweight="bold", y=0.985)
+
+    # --- 1: sacar 128 filas al azar
+    ax = fig.add_axes([0.01, 0.43, 0.22, 0.52])
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.axis("off")
+    circulo(ax, 0.05, 0.965, "1", AZUL)
+    ax.text(0.11, 0.965, "Sacar 128 filas AL AZAR\nde la memoria (100.000 filas)", fontsize=10.5, fontweight="bold",
+            va="center", color=TINTA)
+    rng = np.random.default_rng(3)
+    n_vis = 22
+    elegidas = set(rng.choice(n_vis, 7, replace=False).tolist()) | {9, 14}
+    for k in range(n_vis):
+        y = 0.88 - k * 0.036
+        es = k in elegidas
+        etiqueta = {9: f"fila {miles(EJEMPLO_FILA + 2)}  → ejemplo A", 14: f"fila {miles(EJEMPLO_FILA + 5)}  → ejemplo B"}
+        ax.add_patch(Rectangle((0.08, y - 0.015), 0.42, 0.03, fc=naranja_claro if es else gris,
+                               ec=NARANJA if es else "white", lw=1.2 if es else 0.8))
+        if k in etiqueta:
+            ax.text(0.52, y, etiqueta[k], fontsize=8.8, va="center", color=NARANJA, fontweight="bold")
+        elif es:
+            ax.text(0.52, y, "elegida", fontsize=8, va="center", color=NARANJA)
+    ax.text(0.08, 0.06, "Son filas de cualquier momento y episodio\n(no las últimas). Cada fila se calcula\n"
+            "por separado (pasos 2 a 4) y luego\nse juntan las 128 (paso 5).", fontsize=9, color=TINTA_2, va="center")
+
+    # --- 2 y 3: ejemplos A y B
+    ax = fig.add_axes([0.25, 0.43, 0.74, 0.52])
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.axis("off")
+    circulo(ax, 0.015, 0.965, "2", AZUL)
+    ax.text(0.04, 0.965, "Para cada fila, calcular el OBJETIVO y:  lo que pasó de verdad (3 recompensas de la memoria)"
+            "  +  lo que estima la red objetivo para después", fontsize=10.5, fontweight="bold", va="center",
+            color=TINTA)
+    # ejemplo A
+    a = filas[2:5]
+    s4 = filas[4]["y2"]
+    q_obj = EJEMPLO_Q_OBJ_S4
+    max_q = max(q_obj.values())
+    y_a = a[0]["r"] + gamma * a[1]["r"] + gamma**2 * a[2]["r"] + gamma**3 * max_q
+    q_a = 60.0
+    ax.add_patch(FancyBboxPatch((0.005, 0.05), 0.58, 0.86, boxstyle="round,pad=0.005,rounding_size=0.015",
+                                fc="white", ec=EJE, lw=1.2))
+    ax.text(0.015, 0.875, f"Ejemplo A · fila {miles(EJEMPLO_FILA + 2)}  (paso 3 del episodio)", fontsize=10.5,
+            fontweight="bold", color=NARANJA, va="center")
+    ax.text(0.015, 0.815, f"s: y = {num(a[0]['y'], 2)}, faltan {a[0]['faltan']}      a: arriba      "
+            "¿cuánto vale de verdad hacer «arriba» aquí?", fontsize=9.6, color=TINTA, va="center")
+    # cadena de pasos
+    xs = [0.03, 0.17, 0.31, 0.45]
+    etiquetas_s = [f"s\ny = {num(a[0]['y'], 2)}", f"y = {num(a[1]['y'], 2)}", f"y = {num(a[2]['y'], 2)}",
+                   f"s₄\ny = {num(s4, 2)}\n(en zona)"]
+    for k, (x, t) in enumerate(zip(xs, etiquetas_s)):
+        caja(ax, x, 0.60, 0.095, 0.13, t, fc=verde_claro if k == 3 else gris, fontsize=8.8)
+    for k in range(3):
+        flecha(ax, (xs[k] + 0.095, 0.665), (xs[k + 1], 0.665), color=AZUL, lw=1.6)
+        ax.text((xs[k] + 0.095 + xs[k + 1]) / 2, 0.70, f"↑   r{'₁₂₃'[k]} = {num(a[k]['r'])}", ha="center",
+                fontsize=9.2, color=AZUL, fontweight="bold")
+    ax.text(0.03, 0.545, "Lo que pasó de verdad: las filas siguientes de la memoria (pasos 3, 4 y 5 del episodio)",
+            fontsize=8.8, color=TINTA_2)
+    ax.annotate("", xy=(0.497, 0.60), xytext=(0.497, 0.50),
+                arrowprops=dict(arrowstyle="<|-", color=TINTA_SUAVE, lw=1.3))
+    txt_q = "  ·  ".join(f"{n} {v}" for n, v in q_obj.items())
+    ax.text(0.03, 0.455, f"Lo que falta lo ESTIMA la red objetivo en s₄:\n{txt_q}\n"
+            f"→ max = {max_q} (soltar): la mejor acción desde s₄ (suponemos que a partir de ahí juega bien).",
+            fontsize=8.8, color=TINTA_2, va="center")
+    ax.text(0.015, 0.33,
+            f"y  =  r₁ + 0,99·r₂ + 0,99²·r₃ + 0,99³·max q̂ₒᵦⱼ(s₄)\n"
+            f"    =  0 + 0,99·0 + 0,98·0 + 0,97·{max_q}  =  {num(y_a, 1)}",
+            fontsize=10.8, color=TINTA, va="center", fontweight="bold")
+    caja(ax, 0.02, 0.08, 0.55, 0.15,
+         f"       Comparar con lo que dice AHORA la red Q:  q̂(s, arriba) = {num(q_a)}\n"
+         f"       error = y − q̂ = {num(y_a, 1)} − {num(q_a)} = {num(y_a - q_a, 1)}  →  se queda corta: hay que subir ese valor",
+         fc=azul_claro, ec=AZUL, fontsize=9.4, ha="left")
+    circulo(ax, 0.045, 0.155, "3", AZUL)
+    # ejemplo B
+    b = filas[5]
+    q_b = 40.0
+    ax.add_patch(FancyBboxPatch((0.605, 0.05), 0.385, 0.86, boxstyle="round,pad=0.005,rounding_size=0.015",
+                                fc="white", ec=EJE, lw=1.2))
+    ax.text(0.64, 0.875, f"Ejemplo B · fila {miles(EJEMPLO_FILA + 5)}  (paso 6)", fontsize=10.5,
+            fontweight="bold", color=NARANJA, va="center")
+    ax.text(0.64, 0.815, f"s: y = {num(b['y'], 2)}, en la zona      a: soltar", fontsize=9.6, color=TINTA,
+            va="center")
+    caja(ax, 0.65, 0.60, 0.095, 0.13, f"s\ny = {num(b['y'], 2)}\n(en zona)", fc=verde_claro, fontsize=8.8)
+    caja(ax, 0.84, 0.60, 0.13, 0.13, "FIN\n(entregó)", fc="#d6f0d6", ec="#0ca30c", fontsize=9.2, weight="bold")
+    flecha(ax, (0.745, 0.665), (0.84, 0.665), color="#0ca30c", lw=1.6)
+    ax.text(0.7925, 0.70, f"r₁ = {num(b['r'], signo=True)}", ha="center", fontsize=9.2, color="#0ca30c",
+            fontweight="bold")
+    ax.text(0.64, 0.46, "El episodio terminó en este paso: no hay\n«después», así que no se usa la red objetivo\n"
+            "(no hay r₂, r₃ ni max).", fontsize=8.8, color=TINTA_2, va="center")
+    ax.text(0.64, 0.33, f"y  =  r₁  =  {num(b['r'])}", fontsize=10.8, color=TINTA, va="center", fontweight="bold")
+    caja(ax, 0.62, 0.08, 0.355, 0.15,
+         f"       La red Q dice ahora: q̂(s, soltar) = {num(q_b)}\n       error = {num(b['r'])} − {num(q_b)} = "
+         f"{num(b['r'] - q_b)}  →  hay que subirlo",
+         fc=azul_claro, ec=AZUL, fontsize=9.4, ha="left")
+    circulo(ax, 0.645, 0.155, "3", AZUL)
+
+    # --- Huber
+    ax = fig.add_axes([0.05, 0.08, 0.24, 0.26])
+    e = np.linspace(-40, 40, 400)
+    huber = np.where(np.abs(e) <= 1, 0.5 * e**2, np.abs(e) - 0.5)
+    ax.plot(e, 0.5 * e**2, color=TINTA_SUAVE, lw=1.6, ls="--", label="cuadrática  ½·error²")
+    ax.plot(e, huber, color=AZUL, lw=2.4, label="Huber (la que se usa)")
+    ea = y_a - q_a
+    ha_ = abs(ea) - 0.5
+    ax.scatter([ea], [ha_], color=NARANJA, zorder=5, s=40)
+    ax.annotate(f"ejemplo A: error {num(ea, 1)}\nHuber = {num(ha_, 1)}\n(cuadrática: {num(0.5 * ea**2)})",
+                (ea, ha_), xytext=(4, 120), fontsize=8.6, color=TINTA,
+                arrowprops=dict(arrowstyle="-", color=NARANJA, lw=1))
+    ax.set_ylim(0, 300)
+    ax.set_xlim(-40, 40)
+    ax.set_xlabel("error = y − q̂(s, a)")
+    ax.set_ylabel("pérdida")
+    ax.legend(fontsize=8.4, loc="upper left")
+    ax.grid(alpha=0.6)
+    ax.set_title("      Medir el error: pérdida de Huber", fontsize=10.5, loc="left")
+    circulo_ejes(ax, 0.02, 1.045, "4", AZUL)
+    ax.text(0.0, -0.22, "Con errores pequeños (|error| < 1) es como el error cuadrático;\n"
+            "con errores grandes crece en línea recta. Así un objetivo raro\nno provoca un cambio enorme en la red.",
+            transform=ax.transAxes, fontsize=8.8, color=TINTA_2, va="top")
+
+    # --- 5 y 6: Adam y red objetivo
+    ax = fig.add_axes([0.33, 0.02, 0.33, 0.37])
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.axis("off")
+    caja(ax, 0.0, 0.53, 1.0, 0.42,
+         "       Corregir la red (un paso de Adam)\n\n"
+         "• Se hace la media de la pérdida de las 128 filas.\n"
+         "• El gradiente dice cómo mover cada uno de los 19.590 pesos\n   para que esa media baje (recortado a norma 10).\n"
+         "• Adam mueve los pesos UN POCO (tasa de aprendizaje 0,0005).\n"
+         "  Ej. A: q̂(s, arriba) pasa de 60 a ≈ 60,4 (ilustrativo), no a 92,2.\n"
+         "• Se repite cada 4 pasos: 100.000 correcciones en total.",
+         fc=azul_claro, ec=AZUL, fontsize=9.3, ha="left")
+    caja(ax, 0.0, 0.03, 1.0, 0.42,
+         "       ¿Por qué una «red objetivo» aparte?\n\n"
+         "• El max de q̂(s₄) lo calcula una COPIA congelada de la red Q.\n"
+         "• Cada 2.000 pasos se vuelve a copiar la red Q en ella.\n"
+         "• Si lo calculara la misma red que se corrige, al subir q̂(s, arriba)\n"
+         "  también cambiaría el objetivo: perseguiría algo que se mueve.",
+         fc=gris, ec=TINTA_SUAVE, fontsize=9.3, ha="left")
+    circulo(ax, 0.035, 0.885, "5", AZUL)
+    circulo(ax, 0.035, 0.385, "6", AZUL)
+
+    # --- 7: por qué 3 pasos (propagación idealizada)
+    ax = fig.add_axes([0.70, 0.10, 0.285, 0.27])
+    k_max, rondas = 12, 4
+
+    def propaga(n):
+        v = np.zeros(k_max + 1)  # v[k]: valor a k pasos de terminar (k = 1: soltar)
+        filas_v = []
+        for _ in range(rondas):
+            nuevo = v.copy()
+            for k in range(1, k_max + 1):
+                nuevo[k] = gamma ** (k - 1) * 101 if k <= n else gamma**n * v[k - n]
+            v = nuevo
+            filas_v.append(v[1:].copy())
+        return np.array(filas_v)
+
+    datos = np.vstack([propaga(1), np.full((1, k_max), np.nan), propaga(3)])
+    ax.imshow(np.ma.masked_invalid(datos), cmap=RAMPA_AZUL, vmin=0, vmax=110, aspect="auto")
+    for i in range(datos.shape[0]):
+        for j in range(k_max):
+            if np.isfinite(datos[i, j]):
+                v = datos[i, j]
+                ax.text(j, i, f"{v:.0f}", ha="center", va="center", fontsize=7.4,
+                        color="white" if v > 60 else TINTA_2)
+    ax.set_xticks(range(k_max), [str(k) for k in range(1, k_max + 1)], fontsize=8)
+    ax.set_yticks([0, 1, 2, 3, 5, 6, 7, 8], [f"ronda {r}" for r in range(1, 5)] * 2, fontsize=8)
+    ax.set_xlabel("pasos que faltan para entregar")
+    ax.text(-0.6, -0.75, "1 paso real (Q-learning básico)", fontsize=8.8, color=TINTA, fontweight="bold")
+    ax.text(-0.6, 4.3, "3 pasos reales (lo que usamos)", fontsize=8.8, color=TINTA, fontweight="bold")
+    for s in ax.spines.values():
+        s.set_visible(False)
+    ax.tick_params(length=0)
+    ax.set_title("      Por qué 3 pasos: el +101 de entregar viaja hacia atrás", fontsize=10.5, loc="left", pad=16)
+    circulo_ejes(ax, 0.015, 1.115, "7", AZUL)
+    ax.text(0.0, -0.22, "Valor aprendido en cada casilla tras cada ronda de correcciones (idealizado: en cada ronda\n"
+            "cada estado se corrige una vez). Con 1 paso, la información avanza 1 casilla por ronda;\n"
+            "con 3 pasos, 3 casillas. Es la idea de las trazas de elegibilidad.",
+            transform=ax.transAxes, fontsize=8.6, color=TINTA_2, va="top")
+    guarda(fig, SALIDA, "13_entrenamiento_aprender.png")
+
+
 FIGURAS = {
     "01": figura_entorno,
     "02": figura_variables,
@@ -1015,6 +1435,8 @@ FIGURAS = {
     "09": figura_politica,
     "10": figura_trayectorias,
     "11": figura_evaluacion,
+    "12": figura_jugar,
+    "13": figura_aprender,
     "video": video,
 }
 
