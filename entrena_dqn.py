@@ -12,7 +12,19 @@ Por defecto usa la configuración final del entorno 2 (recompensa "progreso",
 
 y para cambiar hiperparámetros sin tocar ``agente_dqn.HIPERPARAMETROS``:
 ``--lr``, ``--lr_final``, ``--n_steps``, ``--gamma``, ``--red 128 128``,
-``--exploracion``, ``--eps_final``, ``--target``, ``--doble``...
+``--exploracion``, ``--eps_inicial``, ``--eps_final``, ``--target``, ``--doble``...
+
+Entorno 3 (los objetos cambian de sitio en cada episodio): la misma
+configuración con ``--entorno 3``. Para afinar el modelo del entorno 2 en vez
+de empezar de cero:
+
+    python entrena_dqn.py --entorno 3 --desde resultados/entorno2/final/semilla_1/mejor_modelo.zip \\
+        --eps_inicial 0.2 --salida resultados/entorno3/afinado/semilla_0
+
+``--desde`` copia los pesos de la red (misma entrada de 17 variables, mismas 6
+acciones). ``--eps_inicial`` baja la exploración inicial, porque la política
+de partida ya es razonable: con epsilon = 1 se tiraría el principio del
+entrenamiento en acciones al azar.
 
 En la carpeta de salida quedan:
 
@@ -35,6 +47,7 @@ import gymnasium
 import numpy as np
 import stable_baselines3
 import torch as th
+from stable_baselines3 import DQN
 
 from agente_dqn import (
     DOBLE,
@@ -48,7 +61,25 @@ from agente_dqn import (
 from recompensa import VARIANTES_2
 from variables import REPRESENTACIONES
 
-VARIANTES_RECOMPENSA = {2: VARIANTES_2}
+# El entorno 3 usa las mismas recompensas que el 2: el potencial lee la
+# posición de los objetos de la observación, así que vale igual cuando cambian.
+VARIANTES_RECOMPENSA = {2: VARIANTES_2, 3: VARIANTES_2}
+
+
+def copia_pesos(modelo, ruta):
+    """Copia en ``modelo`` los pesos de la red de una DQN ya entrenada (``.zip``).
+
+    Copia la red Q y la red objetivo. El resto es de esta ejecución: los
+    hiperparámetros, el buffer de experiencia (empieza vacío: no se guarda en
+    el ``.zip``) y el estado de Adam (empieza de cero).
+    """
+    previo = DQN.load(ruta, device="cpu")
+    if previo.observation_space.shape != modelo.observation_space.shape:
+        raise SystemExit(
+            f"{ruta} espera {previo.observation_space.shape[0]} variables de entrada y este "
+            f"entrenamiento usa {modelo.observation_space.shape[0]}: revisa --representacion"
+        )
+    modelo.policy.load_state_dict(previo.policy.state_dict())
 
 
 class TasaLineal:
@@ -83,6 +114,8 @@ def build_parser():
     parser.add_argument("--inicio_con_objeto", type=float, default=INICIO_CON_OBJETO,
                         help="Fracción de episodios de entrenamiento que empiezan con un objeto cogido.")
     parser.add_argument("--salida", required=True, help="Carpeta de resultados.")
+    parser.add_argument("--desde", default=None,
+                        help="DQN entrenada (.zip) cuyos pesos son el punto de partida (afinar).")
     # Hiperparámetros (None = los de agente_dqn.HIPERPARAMETROS)
     parser.add_argument("--lr", type=float, default=None)
     parser.add_argument("--lr_final", type=float, default=None,
@@ -90,6 +123,7 @@ def build_parser():
     parser.add_argument("--n_steps", type=int, default=None)
     parser.add_argument("--red", type=int, nargs="+", default=None)
     parser.add_argument("--exploracion", type=float, default=None, help="exploration_fraction")
+    parser.add_argument("--eps_inicial", type=float, default=None, help="exploration_initial_eps")
     parser.add_argument("--eps_final", type=float, default=None, help="exploration_final_eps")
     parser.add_argument("--buffer", type=int, default=None)
     parser.add_argument("--target", type=int, default=None, help="target_update_interval")
@@ -107,6 +141,7 @@ def cambios_de(args):
         ("lr", "learning_rate"),
         ("n_steps", "n_steps"),
         ("exploracion", "exploration_fraction"),
+        ("eps_inicial", "exploration_initial_eps"),
         ("eps_final", "exploration_final_eps"),
         ("buffer", "buffer_size"),
         ("target", "target_update_interval"),
@@ -144,11 +179,14 @@ def main():
     cambios = cambios_de(args)
     doble = DOBLE if args.doble is None else args.doble
     modelo = crea_dqn(env, seed=args.seed, doble=doble, **cambios)
+    if args.desde:
+        copia_pesos(modelo, args.desde)
     registro = RegistroEntrenamiento(args.entorno, args.representacion, salida, args.evalua_cada)
     print(
         f"Entorno {args.entorno} · recompensa {args.recompensa} · variables "
         f"{args.representacion} · semilla {args.seed} · {args.pasos} pasos · "
-        f"{'Double DQN' if doble else 'DQN'}\n"
+        f"{'Double DQN' if doble else 'DQN'} · "
+        f"{'pesos de ' + args.desde if args.desde else 'desde cero'}\n"
         f"Red: {modelo.q_net}",
         flush=True,
     )

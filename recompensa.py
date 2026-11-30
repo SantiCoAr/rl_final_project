@@ -207,7 +207,10 @@ VARIANTES_2 = {
     "premio_coger": recompensa_2_premio_coger,
 }
 
-RECOMPENSAS = {1: recompensa_1, 2: recompensa_2}
+# Entorno 3: la misma que el 2. La tarea es la misma (coger y entregar) y el
+# potencial se calcula con la posición de los objetos que da la observación,
+# así que sigue siendo correcto cuando los objetos cambian de sitio.
+RECOMPENSAS = {1: recompensa_1, 2: recompensa_2, 3: recompensa_2}
 
 
 def recompensa(obs, accion, nueva_obs, evento):
