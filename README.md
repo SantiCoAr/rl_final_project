@@ -43,10 +43,11 @@ o una estantería.
 ├── variables.py        # obs (11 valores) -> 17 variables para la red
 ├── agente_dqn.py       # hiperparámetros, currículo, adaptador AgenteDQN, registro
 ├── entrena_dqn.py      # CLI: entrenar una DQN y guardar modelo + historial
-├── experimentos/       # lanzadores de todos los entrenamientos (entorno2.sh)
+├── experimentos/       # lanzadores de todos los entrenamientos (entorno2.sh, entorno3.sh)
 ├── resultados/         # modelos, historiales y logs de cada experimento
 │
 ├── figuras/            # figuras de cada entorno + scripts que las generan
+├── presentacion/       # contenido de la presentación, un archivo por parte
 ├── CUADERNO.md         # cuaderno de laboratorio (diseño, experimentos, resultados)
 └── docs/               # enunciado y pautas del proyecto
 ```
@@ -85,6 +86,15 @@ python evalua_agente.py resultados/entorno2/final/semilla_0/mejor_modelo.zip --n
 python figuras/entorno2/genera_figuras.py
 ```
 
+Entorno 3, afinando la DQN del entorno 2:
+
+```bash
+# Los 9 entrenamientos del entorno 3: afinado, desde cero y afinado con Double DQN (en paralelo)
+experimentos/entorno3.sh
+# Evaluar el modelo a presentar en las 1000 posiciones de test
+python evalua_agente.py resultados/entorno3/afinado/semilla_1/mejor_modelo.zip --n 1000 --seed 2026
+```
+
 Uso directo del entorno:
 
 ```python
@@ -111,5 +121,12 @@ Los entornos se resuelven en orden (1 → 2 → 3), con un único agente por ent
   media en 3 semillas), 0,5 % de choques, +3,3 pasos sobre el óptimo.
   Diseño, experimentos y diagnósticos en `CUADERNO.md`; figuras y vídeo en
   `figuras/entorno2/`.
-- [ ] Entorno 3
-- [ ] Cuaderno de laboratorio y presentación (8 min)
+- [x] **Entorno 3**: se afina la DQN del entorno 2, con las mismas variables,
+  la misma recompensa y el mismo currículo, ε inicial 0,2 y 600 000 pasos.
+  Test (1000 salidas): 95,2 % de éxito de media en 3 semillas (96,0 % el
+  modelo a presentar, elegido por validación), frente al 77,1 % entrenando
+  desde cero con el mismo presupuesto. Double DQN no mejora (93,7 %).
+  Resultados en `resultados/entorno3/`.
+- [ ] Cuaderno de laboratorio y presentación (8 min). Falta la sección del
+  entorno 3 en el cuaderno y sus figuras. El contenido de la presentación se
+  reúne en `presentacion/`, un archivo por parte.
