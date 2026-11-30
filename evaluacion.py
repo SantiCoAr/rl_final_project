@@ -125,6 +125,9 @@ def evalua(
               ``"entrega_fallida"`` o ``"sin llegar"`` en cada episodio.
             * ``objetos`` (np.ndarray): posición inicial de los 3 objetos en
               cada episodio, forma ``(n, 3, 2)`` (cambia en el entorno 3).
+            * ``cogio`` (np.ndarray[bool]): si el agente llegó a coger un
+              objeto en cada episodio (separa los fallos al ir a por el objeto
+              de los fallos al llevarlo).
             * ``retornos`` y ``retorno_medio`` si se pasa ``recompensa``.
     """
     env = WarehouseEnv(
@@ -139,12 +142,14 @@ def evalua(
     final = np.empty(n, dtype=object)
     objetos = np.zeros((n, 3, 2))
     retornos = np.zeros(n)
+    cogio = np.zeros(n, dtype=bool)
     for k, posicion in enumerate(posiciones):
         obs, _ = env.reset(options={"posicion": posicion})
         objetos[k] = np.asarray(obs[2:8]).reshape(3, 2)
         while True:
             obs, r, terminated, truncated, info = env.step(agente.accion_greedy(obs))
             retornos[k] += r
+            cogio[k] |= bool(obs[8])
             if terminated or truncated:
                 break
         pasos[k] = env.steps
@@ -161,6 +166,7 @@ def evalua(
         "pasos": pasos,
         "final": final,
         "objetos": objetos,
+        "cogio": cogio,
     }
     if recompensa is not None:
         resultado["retornos"] = retornos

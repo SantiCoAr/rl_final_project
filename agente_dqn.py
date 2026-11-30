@@ -264,6 +264,11 @@ class RegistroEntrenamiento(BaseCallback):
         self._perdidas = []
         self._mejor = (-1.0, 0.0)
 
+    def _on_training_start(self) -> None:
+        # Validación antes de aprender nada: el punto de partida de la curva
+        # (≈ 0 % desde cero; al afinar, lo que ya sabe el modelo de partida).
+        self._valida()
+
     def _on_step(self) -> bool:
         for info, terminado in zip(self.locals["infos"], self.locals["dones"]):
             if terminado and "episode" in info:
