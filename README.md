@@ -91,6 +91,8 @@ Entorno 3, afinando la DQN del entorno 2:
 ```bash
 # Los 9 entrenamientos del entorno 3: afinado, desde cero y afinado con Double DQN (en paralelo)
 experimentos/entorno3.sh
+# Test de todos los modelos del entorno 3 -> resultados/entorno3/test_experimentos.json
+python experimentos/test_entorno3.py
 # Evaluar el modelo a presentar en las 1000 posiciones de test
 python evalua_agente.py resultados/entorno3/afinado/semilla_1/mejor_modelo.zip --n 1000 --seed 2026
 ```
